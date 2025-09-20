@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="th" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบโปรไฟล์นักศึกษา</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Minimalist Neutral (White, Slate Gray, Accent Blue) -->
+    <!-- Application Structure Plan: The SPA now functions as a comprehensive, interactive student dashboard. The sidebar acts as the primary navigation, switching between distinct thematic sections: Profile, Academic Info, Payments, and Activities. This structure was chosen over a single, long-scrolling page to reduce cognitive load and organize disparate information logically, creating a focused, task-oriented user flow that mirrors the student's needs. -->
+    <!-- Visualization & Content Choices: Report Info: Profile Completeness, Personal Details -> Goal: Inform, Manage -> Viz/Presentation Method: HTML/CSS Progress Bar, Live Form Fields -> Interaction: Edit/Save buttons, a dynamic image uploader/remover -> Justification: Provides a clear, actionable view of personal data status. Report Info: Academic Performance -> Goal: Inform, Analyze -> Viz/Presentation Method: Bar Chart (Chart.js) -> Interaction: Hover to view specific grades -> Justification: Visually represents performance trends and subject comparisons more effectively than raw numbers. Report Info: Fee Payments -> Goal: Inform, Act -> Viz/Presentation Method: HTML Table with colored status indicators -> Interaction: Hover effects on rows, 'Pay Now' buttons -> Justification: A structured, scannable format for transactional data that highlights status at a glance. Report Info: Extra-Curriculars -> Goal: Inform, Engage -> Viz/Presentation Method: Card-based Grid -> Interaction: 'View Details' buttons -> Justification: A clean, modern way to present a list of items and encourage further exploration. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .sidebar-icon {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+        .main-content {
+            transition: all 0.3s ease-in-out;
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .toggle-checkbox:checked {
+            right: 0;
+            transform: translateX(100%);
+            background-color: #3b82f6;
+            border-color: #3b82f6;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #60a5fa;
+        }
+        .notification-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background-color: #ef4444;
+            color: white;
+            border-radius: 9999px;
+            padding: 2px 6px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+
+<div class="flex h-screen">
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white dark:bg-slate-800 shadow-md flex-shrink-0 flex flex-col">
+        <div class="h-16 flex items-center justify-center border-b border-slate-200 dark:border-slate-700">
+            <h1 class="text-xl font-bold text-blue-600 dark:text-blue-400">Student OS</h1>
+        </div>
+        <nav class="flex-grow pt-4">
+            <ul>
+                <li><a href="#" class="nav-link active flex items-center px-6 py-3 text-slate-700 dark:text-slate-300 bg-blue-50 dark:bg-slate-700 border-l-4 border-blue-600" data-target="profile">
+                    <i class="fa-solid fa-user sidebar-icon mr-4"></i> โปรไฟล์</a>
+                </li>
+                <li><a href="#" class="nav-link flex items-center px-6 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700" data-target="grades">
+                    <i class="fa-solid fa-graduation-cap sidebar-icon mr-4"></i> ผลการเรียน</a>
+                </li>
+                <li><a href="#" class="nav-link flex items-center px-6 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700" data-target="payments">
+                    <i class="fa-solid fa-wallet sidebar-icon mr-4"></i> การชำระเงิน</a>
+                </li>
+                 <li><a href="#" class="nav-link flex items-center px-6 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700" data-target="activities">
+                    <i class="fa-solid fa-running sidebar-icon mr-4"></i> กิจกรรม</a>
+                </li>
+                <li><a href="#" class="nav-link flex items-center px-6 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700" data-target="settings">
+                    <i class="fa-solid fa-gear sidebar-icon mr-4"></i> ตั้งค่า</a>
+                </li>
+            </ul>
+        </nav>
+        <div class="p-4 border-t border-slate-200 dark:border-slate-700">
+             <div class="flex items-center justify-between mb-2">
+                <label for="darkModeToggle" class="text-sm font-medium">Dark Mode</label>
+                <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                    <input type="checkbox" name="darkModeToggle" id="darkModeToggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                    <label for="darkModeToggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Top Bar -->
+        <header class="h-16 bg-white dark:bg-slate-800 shadow-sm flex items-center justify-between px-6 flex-shrink-0">
+            <div class="relative w-full max-w-xs">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" placeholder="ค้นหา..." class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="flex items-center space-x-6">
+                <button class="relative text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span class="notification-badge">3</span>
+                </button>
+                <div class="flex items-center">
+                    <img src="https://placehold.co/40x40/E2E8F0/475569?text=User" alt="User Avatar" class="w-10 h-10 rounded-full object-cover">
+                    <div class="ml-3 hidden md:block">
+                        <p class="font-semibold text-sm">มะเขือเทศ</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">นักศึกษา</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content -->
+        <main class="flex-1 overflow-y-auto p-6 md:p-8">
+            <div id="profile" class="main-content">
+                <h2 class="text-2xl font-bold mb-6">ข้อมูลโปรไฟล์</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Left Column -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md">
+                            <div class="flex flex-col items-center">
+                                <div class="relative mb-4">
+                                    <img id="profileImage" src="https://inandcoseeds.com/wp-content/uploads/2020/08/tomato.jpg" alt="Profile Picture" class="w-32 h-32 rounded-full object-cover border-4 border-blue-200 dark:border-blue-700">
+                                    <button id="removeImageBtn" class="absolute top-0 right-0 bg-white dark:bg-slate-600 rounded-full w-8 h-8 flex items-center justify-center text-red-500 shadow hover:bg-red-50" style="display: none;">
+                                        <i class="fa-solid fa-times"></i>
+                                    </button>
+                                </div>
+                                <h3 class="text-xl font-semibold">มะเขือเทศ</h3>
+                                <p class="text-slate-500 dark:text-slate-400">รหัสนักศึกษา: 65012345</p>
+                                <button id="uploadBtn" class="mt-4 w-full bg-blue-50 dark:bg-slate-700 text-blue-600 dark:text-blue-300 font-semibold py-2 px-4 rounded-lg hover:bg-blue-100 dark:hover:bg-slate-600 transition">
+                                    <i class="fa-solid fa-upload mr-2"></i>อัปโหลดรูปภาพ
+                                </button>
+                            </div>
+                            <hr class="my-6 border-slate-200 dark:border-slate-700">
+                            <div>
+                                <h4 class="font-semibold mb-3">ความสมบูรณ์ของโปรไฟล์</h4>
+                                <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5">
+                                    <div class="bg-green-500 h-2.5 rounded-full" style="width: 85%"></div>
+                                </div>
+                                <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">85% Complete</p>
+                                <div class="mt-4 p-3 bg-yellow-50 dark:bg-slate-700 border border-yellow-200 dark:border-yellow-600 rounded-lg text-sm text-yellow-800 dark:text-yellow-300">
+                                    <i class="fa-solid fa-triangle-exclamation mr-2"></i>ข้อมูลยังไม่ครบถ้วน กรุณาเพิ่มที่อยู่ปัจจุบัน
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Right Column -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md">
+                            <h3 class="text-lg font-bold border-b border-slate-200 dark:border-slate-700 pb-4 mb-6">รายละเอียดส่วนตัว</h3>
+                            <form class="space-y-6">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">ชื่อ</label>
+                                        <input type="text" value="อภิชัย" class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">นามสกุล</label>
+                                        <input type="text" value="สุขประเสริฐ" class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                     <div>
+                                        <label class="block text-sm font-medium mb-1">วันเกิด</label>
+                                        <input type="date" value="2003-05-15" class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">เบอร์โทรศัพท์</label>
+                                        <input type="tel" value="081-123-4567" class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">อีเมล</label>
+                                        <input type="email" value="somchai.j@example.edu" class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">สถานะ</label>
+                                        <div class="flex items-center p-2 rounded-lg bg-green-100 dark:bg-green-900 border border-green-200 dark:border-green-700">
+                                            <span class="w-3 h-3 rounded-full bg-green-500 mr-2"></span>
+                                            <span class="text-green-800 dark:text-green-300 font-medium">Active</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">ปีการศึกษา</label>
+                                    <select class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option>ปี 1</option>
+                                        <option>ปี 2</option>
+                                        <option selected>ปี 3</option>
+                                        <option>ปี 4</option>
+                                    </select>
+                                </div>
+                                
+                                <h3 class="text-lg font-bold border-b border-slate-200 dark:border-slate-700 pb-4 mb-6 pt-4">ความปลอดภัยและการแจ้งเตือน</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">รหัสผ่านปัจจุบัน</label>
+                                        <input type="password" value="********" class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">แจ้งเตือนทางอีเมล</label>
+                                        <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in mt-2">
+                                            <input type="checkbox" name="emailNotify" id="emailNotify" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" checked/>
+                                            <label for="emailNotify" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-6">
+                                    <div class="flex gap-4">
+                                        <button type="button" class="bg-blue-600 text-white font-bold py-2 px-5 rounded-lg hover:bg-blue-700 transition"><i class="fa-solid fa-key mr-2"></i>เปลี่ยนรหัสผ่าน</button>
+                                        <button type="button" class="bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold py-2 px-5 rounded-lg hover:bg-slate-300 dark:hover:bg-slate-600 transition"><i class="fa-solid fa-floppy-disk mr-2"></i>บันทึกข้อมูล</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="grades" class="main-content" style="display: none;">
+                <h2 class="text-2xl font-bold mb-6">ผลการเรียน</h2>
+                <p class="mb-6 text-slate-600 dark:text-slate-400">ภาพรวมผลการเรียนในแต่ละรายวิชาเพื่อช่วยให้คุณติดตามความคืบหน้าและประเมินประสิทธิภาพของตนเองได้ง่ายขึ้น</p>
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md">
+                    <div class="chart-container">
+                        <canvas id="gradesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="payments" class="main-content" style="display: none;">
+                <h2 class="text-2xl font-bold mb-6">การชำระเงินค่าเล่าเรียน</h2>
+                <p class="mb-6 text-slate-600 dark:text-slate-400">รายการการชำระเงินที่สำคัญและสถานะปัจจุบัน เพื่อให้คุณสามารถจัดการค่าใช้จ่ายได้อย่างเป็นระบบ</p>
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md">
+                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
+                        <thead class="bg-slate-50 dark:bg-slate-700">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
+                                    รายการ
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
+                                    จำนวน
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
+                                    สถานะ
+                                </th>
+                                <th scope="col" class="relative px-6 py-3">
+                                    <span class="sr-only">ดำเนินการ</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap">ค่าเทอม เทอม 1/2567</td>
+                                <td class="px-6 py-4 whitespace-nowrap">25,000.00 บาท</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">
+                                        ชำระแล้ว
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <button class="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-600">ดูใบเสร็จ</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap">ค่ากิจกรรมนักศึกษา</td>
+                                <td class="px-6 py-4 whitespace-nowrap">500.00 บาท</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">
+                                        ยังไม่ชำระ
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <button class="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-600">ชำระเงิน</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap">ค่าหนังสือ</td>
+                                <td class="px-6 py-4 whitespace-nowrap">1,200.00 บาท</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">
+                                        ชำระแล้ว
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <button class="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-600">ดูใบเสร็จ</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="activities" class="main-content" style="display: none;">
+                <h2 class="text-2xl font-bold mb-6">กิจกรรมเสริมหลักสูตร</h2>
+                <p class="mb-6 text-slate-600 dark:text-slate-400">ค้นหากิจกรรมที่น่าสนใจและเข้าร่วมเพื่อเสริมสร้างประสบการณ์การเรียนรู้และทักษะนอกห้องเรียน</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-white dark:bg-slate-800 rounded-lg shadow-md overflow-hidden">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold mb-2">ชมรมหุ่นยนต์</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">พัฒนาทักษะด้านวิศวกรรมและการเขียนโปรแกรมผ่านการสร้างหุ่นยนต์</p>
+                            <button class="mt-4 bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 transition">
+                                ดูรายละเอียด
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 rounded-lg shadow-md overflow-hidden">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold mb-2">โครงการอาสาสมัคร</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">ร่วมกิจกรรมเพื่อสังคมและช่วยเหลือผู้ด้อยโอกาส</p>
+                            <button class="mt-4 bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 transition">
+                                ดูรายละเอียด
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 rounded-lg shadow-md overflow-hidden">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold mb-2">กิจกรรมกีฬาประจำปี</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">แข่งขันกีฬาประเภทต่างๆ เพื่อสร้างมิตรภาพและความสามัคคี</p>
+                            <button class="mt-4 bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 transition">
+                                ดูรายละเอียด
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+             <div id="settings" class="main-content" style="display: none;">
+                <h2 class="text-2xl font-bold mb-6">ตั้งค่า</h2>
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md text-center">
+                    <i class="fa-solid fa-sliders text-5xl text-slate-400 mb-4"></i>
+                    <h3 class="text-xl font-semibold">ยังไม่มีข้อมูลการตั้งค่า</h3>
+                    <p class="text-slate-500 dark:text-slate-400">เนื้อหาส่วนนี้ยังอยู่ในระหว่างการพัฒนา</p>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="h-12 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between px-6 flex-shrink-0 text-sm text-slate-500 dark:text-slate-400">
+            <p>&copy; 2025 Student OS. All Rights Reserved.</p>
+            <div class="flex items-center space-x-4">
+                <a href="#" class="hover:text-blue-600">ภาษา: ไทย</a>
+                <a href="#" class="hover:text-blue-600"><i class="fa-brands fa-facebook"></i></a>
+                <a href="#" class="hover:text-blue-600"><i class="fa-brands fa-twitter"></i></a>
+            </div>
+        </footer>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const navLinks = document.querySelectorAll('.nav-link');
+    const contentSections = document.querySelectorAll('.main-content');
+    const darkModeToggle = document.getElementById('darkModeToggle');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const removeImageBtn = document.getElementById('removeImageBtn');
+    const profileImage = document.getElementById('profileImage');
+    const originalImageSrc = profileImage.src;
+    
+    const defaultPlaceholder = 'https://placehold.co/128x128/E2E8F0/475569?text=Upload';
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const targetId = link.dataset.target;
+
+            navLinks.forEach(navLink => {
+                navLink.classList.remove('active', 'bg-blue-50', 'dark:bg-slate-700', 'border-l-4', 'border-blue-600');
+                navLink.classList.add('text-slate-600', 'dark:text-slate-400');
+            });
+            
+            link.classList.add('active', 'bg-blue-50', 'dark:bg-slate-700', 'border-l-4', 'border-blue-600');
+            link.classList.remove('text-slate-600', 'dark:text-slate-400');
+
+
+            contentSections.forEach(section => {
+                if (section.id === targetId) {
+                    section.style.display = 'block';
+                } else {
+                    section.style.display = 'none';
+                }
+            });
+        });
+    });
+
+    const applyTheme = (isDark) => {
+        if (isDark) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    };
+    
+    darkModeToggle.addEventListener('change', () => {
+        localStorage.setItem('darkMode', darkModeToggle.checked);
+        applyTheme(darkModeToggle.checked);
+    });
+    
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const savedTheme = localStorage.getItem('darkMode');
+    const isDark = savedTheme !== null ? JSON.parse(savedTheme) : prefersDark;
+    
+    darkModeToggle.checked = isDark;
+    applyTheme(isDark);
+
+    uploadBtn.addEventListener('click', () => {
+        profileImage.src = originalImageSrc;
+        removeImageBtn.style.display = 'flex';
+    });
+
+    removeImageBtn.addEventListener('click', () => {
+        profileImage.src = defaultPlaceholder;
+        removeImageBtn.style.display = 'none';
+    });
+    
+    if (document.getElementById('grades')) {
+        const gradesData = {
+            labels: ['การเขียนโปรแกรมเชิงวัตถุ', 'ฐานข้อมูล', 'โครงสร้างข้อมูลและอัลกอริทึม', 'การออกแบบระบบ', 'เครือข่ายคอมพิวเตอร์'],
+            datasets: [{
+                label: 'เกรด',
+                data: [3.8, 3.5, 4.0, 3.7, 3.2],
+                backgroundColor: [
+                    'rgba(59, 130, 246, 0.6)',
+                    'rgba(34, 197, 94, 0.6)',
+                    'rgba(249, 115, 22, 0.6)',
+                    'rgba(99, 102, 241, 0.6)',
+                    'rgba(239, 68, 68, 0.6)'
+                ],
+                borderColor: [
+                    'rgba(59, 130, 246, 1)',
+                    'rgba(34, 197, 94, 1)',
+                    'rgba(249, 115, 22, 1)',
+                    'rgba(99, 102, 241, 1)',
+                    'rgba(239, 68, 68, 1)'
+                ],
+                borderWidth: 1
+            }]
+        };
+
+        const config = {
+            type: 'bar',
+            data: gradesData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 4.0
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: function(context) {
+                                return context[0].label;
+                            },
+                            label: function(context) {
+                                return `เกรด: ${context.raw}`;
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
+        const gradesChart = new Chart(
+            document.getElementById('gradesChart'),
+            config
+        );
+    }
+});
+</script>
+
+</body>
+</html>
