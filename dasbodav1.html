@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แดชบอร์ดข้อมูลลูกค้า</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Kanit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js and Datalabels Plugin CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .container-xl {
+            max-width: 1280px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-8">
+
+    <div class="container-xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800">แดชบอร์ดข้อมูลลูกค้า</h1>
+            <p class="text-lg text-gray-600 mt-2">ภาพรวมเชิงลึกและข้อมูลโดยละเอียด</p>
+        </header>
+
+        <!-- File Upload Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-10">
+            <h2 class="text-2xl font-bold text-gray-700 mb-4">อัปโหลดข้อมูล</h2>
+            <div class="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-4">
+                <input type="file" id="csvFileInput" accept=".csv" class="w-full md:w-auto text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition duration-300 ease-in-out" />
+                <button id="loadDataButton" class="w-full md:w-auto bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition duration-300 ease-in-out transform hover:scale-105">
+                    โหลดข้อมูลจากไฟล์
+                </button>
+            </div>
+            <div id="fileStatus" class="mt-4 text-center text-gray-500">โปรดอัปโหลดไฟล์ CSV เพื่อเริ่มต้น</div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div id="kpiCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10 hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <h2 class="text-xl font-semibold text-gray-700">จำนวนลูกค้าทั้งหมด</h2>
+                <p id="totalUsers" class="text-4xl font-bold text-blue-600 mt-2">0</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <h2 class="text-xl font-semibold text-gray-700">คะแนนความพึงพอใจเฉลี่ย</h2>
+                <p id="avgSatisfaction" class="text-4xl font-bold text-green-600 mt-2">0</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <h2 class="text-xl font-semibold text-gray-700">ยอดใช้จ่ายเฉลี่ย</h2>
+                <p id="avgSpending" class="text-4xl font-bold text-purple-600 mt-2">0</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <h2 class="text-xl font-semibold text-gray-700">ความถี่ในการซื้อเฉลี่ย</h2>
+                <p id="avgFrequency" class="text-4xl font-bold text-yellow-600 mt-2">0</p>
+            </div>
+        </div>
+
+        <main id="dashboardContent" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 hidden">
+            <!-- Bar Chart Section -->
+            <div class="md:col-span-1 bg-white rounded-lg shadow-md p-6 flex flex-col items-center">
+                <h2 class="text-2xl font-bold text-gray-700 mb-4">จำนวนลูกค้าตามแพลตฟอร์มที่ชอบ</h2>
+                <div class="relative w-full h-80 md:h-96">
+                    <canvas id="platformChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Table Section -->
+            <div class="md:col-span-2 bg-white rounded-lg shadow-md p-6 overflow-x-auto">
+                <h2 class="text-2xl font-bold text-gray-700 mb-4">ข้อมูลลูกค้าทั้งหมด</h2>
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4">
+                    <input type="text" id="searchInput" placeholder="ค้นหา..." class="w-full md:w-1/3 px-4 py-2 border rounded-md mb-2 md:mb-0">
+                    <select id="platformFilter" class="w-full md:w-1/3 px-4 py-2 border rounded-md">
+                        <option value="">กรองตามแพลตฟอร์ม</option>
+                    </select>
+                </div>
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">อายุ</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">เพศ</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">รายได้</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">การศึกษา</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">แพลตฟอร์มที่ชอบ</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ยอดใช้จ่ายเฉลี่ย</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">คะแนนความพึงพอใจ</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ผลิตภัณฑ์แนะนำ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTableBody" class="bg-white divide-y divide-gray-200">
+                        <!-- Table rows will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+        
+        <!-- Gemini API Section -->
+        <div id="geminiSection" class="bg-white rounded-lg shadow-md p-6 mb-10 hidden">
+            <h2 class="text-2xl font-bold text-gray-700 mb-4">การวิเคราะห์ข้อมูลด้วย Gemini API</h2>
+            <button id="analyzeButton" class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition duration-300 ease-in-out transform hover:scale-105">
+                ✨ สรุปข้อมูลลูกค้าเชิงลึก
+            </button>
+            <div id="loadingIndicator" class="mt-4 text-center text-gray-500 hidden">
+                <p>กำลังวิเคราะห์ข้อมูล... โปรดรอสักครู่</p>
+            </div>
+            <div id="analysisResult" class="mt-6 p-4 border rounded-lg bg-gray-50 hidden">
+                <h3 class="font-bold text-gray-800">ผลการวิเคราะห์:</h3>
+                <p id="resultText" class="mt-2 text-gray-600 leading-relaxed"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let customerData = [];
+
+        // Function to parse CSV text into an array of objects
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n');
+            const headers = lines[0].split(',').map(header => header.trim());
+            const data = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',').map(value => value.trim());
+                if (values.length === headers.length) {
+                    let row = {};
+                    headers.forEach((header, index) => {
+                        row[header] = values[index];
+                    });
+                    data.push(row);
+                }
+            }
+            return data;
+        }
+
+        // Function to handle file loading
+        async function loadCSVFile() {
+            const fileInput = document.getElementById('csvFileInput');
+            const file = fileInput.files[0];
+            const fileStatus = document.getElementById('fileStatus');
+            const kpiCards = document.getElementById('kpiCards');
+            const dashboardContent = document.getElementById('dashboardContent');
+            const geminiSection = document.getElementById('geminiSection');
+
+            if (!file) {
+                fileStatus.innerText = 'โปรดเลือกไฟล์ CSV ก่อน';
+                return;
+            }
+
+            fileStatus.innerText = 'กำลังโหลดและประมวลผลข้อมูล...';
+            kpiCards.classList.add('hidden');
+            dashboardContent.classList.add('hidden');
+            geminiSection.classList.add('hidden');
+            
+            try {
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    const csvText = e.target.result;
+                    customerData = parseCSV(csvText);
+
+                    if (customerData.length > 0) {
+                        fileStatus.innerText = `โหลดข้อมูล ${customerData.length} แถวสำเร็จแล้ว`;
+                        renderDashboard();
+                        kpiCards.classList.remove('hidden');
+                        dashboardContent.classList.remove('hidden');
+                        geminiSection.classList.remove('hidden');
+                    } else {
+                        fileStatus.innerText = 'ไม่พบข้อมูลในไฟล์ CSV';
+                    }
+                };
+                reader.readAsText(file);
+            } catch (error) {
+                console.error('Error loading file:', error);
+                fileStatus.innerText = 'เกิดข้อผิดพลาดในการโหลดไฟล์';
+            }
+        }
+
+        // Main rendering function to be called after data is loaded
+        async function renderDashboard() {
+            renderKPIs(customerData);
+            renderChart(customerData);
+            await renderTable(customerData); // Await here for recommendations
+            populateFilters(customerData);
+        }
+
+        // Function to render KPI cards
+        function renderKPIs(data) {
+            document.getElementById('totalUsers').innerText = data.length;
+
+            const avgSatisfaction = (data.reduce((sum, item) => sum + parseFloat(item.satisfaction_score), 0) / data.length).toFixed(1);
+            document.getElementById('avgSatisfaction').innerText = avgSatisfaction;
+            
+            const avgSpending = (data.reduce((sum, item) => sum + parseFloat(item.avg_spending), 0) / data.length).toFixed(0);
+            document.getElementById('avgSpending').innerText = `${parseInt(avgSpending).toLocaleString()} บาท`;
+
+            const freqMap = {
+                'Daily': 30, 'Weekly': 4, 'Bi-weekly': 2, 'Monthly': 1
+            };
+            const totalFreq = data.reduce((sum, item) => sum + (freqMap[item.shopping_frequency] || 0), 0);
+            const avgFrequency = (totalFreq / data.length).toFixed(1);
+            document.getElementById('avgFrequency').innerText = `${avgFrequency} ครั้งต่อเดือน`;
+        }
+
+        // Function to render the bar chart
+        function renderChart(data) {
+            const platformCounts = data.reduce((acc, item) => {
+                acc[item.preferred_platform] = (acc[item.preferred_platform] || 0) + 1;
+                return acc;
+            }, {});
+
+            const labels = Object.keys(platformCounts);
+            const counts = Object.values(platformCounts);
+            
+            const chartCanvas = document.getElementById('platformChart');
+            if (chartCanvas.chart) {
+                chartCanvas.chart.destroy();
+            }
+
+            const ctx = chartCanvas.getContext('2d');
+            chartCanvas.chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'จำนวนลูกค้า',
+                        data: counts,
+                        backgroundColor: [
+                            '#FF6384',
+                            '#36A2EB',
+                            '#FFCE56',
+                            '#4BC0C0',
+                            '#9966FF'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'จำนวนลูกค้า (คน)',
+                                font: { size: 14 }
+                            },
+                            ticks: {
+                                precision: 0
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'แพลตฟอร์มที่ชอบ',
+                                font: { size: 14 }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(tooltipItems) {
+                                    const item = tooltipItems[0];
+                                    let label = item.chart.data.labels[item.dataIndex];
+                                    if (Array.isArray(label)) {
+                                      return label.join(' ');
+                                    } else {
+                                      return label;
+                                    }
+                                }
+                            }
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            formatter: Math.round,
+                            font: {
+                                weight: 'bold'
+                            }
+                        }
+                    }
+                },
+                plugins: [ChartDataLabels]
+            });
+        }
+
+        // Function to render the data table
+        async function renderTable(data) {
+            const tableBody = document.getElementById('dataTableBody');
+            tableBody.innerHTML = '<tr><td colspan="9" class="text-center py-4">กำลังโหลดผลิตภัณฑ์แนะนำ...</td></tr>';
+            
+            for (const item of data) {
+                // Get product recommendation from Gemini API
+                const recommendation = await getProductRecommendation(item.avg_spending, item.product_category, item.income_level, item.age);
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-100';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${item.customer_id}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.age}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.gender}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.income_level}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.education}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.preferred_platform}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.avg_spending}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.satisfaction_score}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-semibold">${recommendation}</td>
+                `;
+                tableBody.appendChild(row);
+            }
+            
+             // Clear the "Loading..." message
+            tableBody.querySelector('tr').remove();
+        }
+
+        // Function to populate filter options
+        function populateFilters(data) {
+            const platformFilter = document.getElementById('platformFilter');
+            platformFilter.innerHTML = '<option value="">กรองตามแพลตฟอร์ม</option>';
+            const platforms = [...new Set(data.map(item => item.preferred_platform))].sort();
+            platforms.forEach(platform => {
+                const option = document.createElement('option');
+                option.value = platform;
+                option.textContent = platform;
+                platformFilter.appendChild(option);
+            });
+        }
+
+        // Filter and search functionality
+        const searchInput = document.getElementById('searchInput');
+        const platformFilter = document.getElementById('platformFilter');
+        
+        function filterAndSearch() {
+            const searchText = searchInput.value.toLowerCase();
+            const selectedPlatform = platformFilter.value;
+            const filteredData = customerData.filter(item => {
+                const matchesSearch = Object.values(item).some(value => 
+                    String(value).toLowerCase().includes(searchText)
+                );
+                const matchesPlatform = selectedPlatform === '' || item.preferred_platform === selectedPlatform;
+                return matchesSearch && matchesPlatform;
+            });
+            renderTable(filteredData);
+        }
+
+        searchInput.addEventListener('keyup', filterAndSearch);
+        platformFilter.addEventListener('change', filterAndSearch);
+
+        // Gemini API integration
+        const analyzeButton = document.getElementById('analyzeButton');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const analysisResultDiv = document.getElementById('analysisResult');
+        const resultText = document.getElementById('resultText');
+
+        analyzeButton.addEventListener('click', async () => {
+            if (customerData.length === 0) {
+                resultText.innerText = 'โปรดอัปโหลดข้อมูลก่อน';
+                analysisResultDiv.classList.remove('hidden');
+                return;
+            }
+
+            loadingIndicator.classList.remove('hidden');
+            analysisResultDiv.classList.add('hidden');
+            
+            try {
+                const prompt = `จากข้อมูลลูกค้าต่อไปนี้: ${JSON.stringify(customerData)} \n\nโปรดวิเคราะห์ข้อมูลและสรุปแนวโน้มที่สำคัญในเชิงลึก (ไม่เกิน 150 คำ) โดยใช้ภาษาไทย. โปรดให้ความสนใจกับความสัมพันธ์ระหว่างตัวแปรต่างๆ เช่น การใช้จ่าย, แพลตฟอร์มที่ชอบ, อายุ, และความพึงพอใจ.`;
+                const systemPrompt = "คุณคือผู้เชี่ยวชาญด้านการวิเคราะห์ข้อมูลเชิงธุรกิจ. ให้คำตอบของคุณเป็นข้อสรุปที่กระชับและมีประโยชน์สำหรับผู้บริหาร.";
+                
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                };
+                
+                const apiKey = ""; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    resultText.innerText = text;
+                    analysisResultDiv.classList.remove('hidden');
+                } else {
+                    resultText.innerText = 'ไม่สามารถวิเคราะห์ข้อมูลได้ โปรดลองใหม่อีกครั้ง';
+                    analysisResultDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Error fetching analysis:', error);
+                resultText.innerText = 'เกิดข้อผิดพลาดในการเชื่อมต่อ โปรดลองใหม่อีกครั้ง';
+                analysisResultDiv.classList.remove('hidden');
+            } finally {
+                loadingIndicator.classList.add('hidden');
+            }
+        });
+
+        // Function to get product recommendation from Gemini API
+        async function getProductRecommendation(spending, category, income, age) {
+            let retryCount = 0;
+            const maxRetries = 3;
+            let delay = 1000; // 1 second
+
+            while (retryCount < maxRetries) {
+                try {
+                    const prompt = `จากข้อมูลลูกค้าที่มีการใช้จ่ายเฉลี่ย ${spending} บาท, ชอบสินค้าประเภท ${category}, มีรายได้ระดับ ${income} และอายุ ${age} ปี. คุณจะแนะนำสินค้าประเภทใดให้กับลูกค้าคนนี้? โปรดตอบเป็นชื่อประเภทสินค้าที่เหมาะสมที่สุดเพียงอย่างเดียว.`;
+                    const systemPrompt = "คุณคือผู้เชี่ยวชาญด้านการตลาดที่เชี่ยวชาญในการแนะนำผลิตภัณฑ์.";
+                    
+                    const payload = {
+                        contents: [{ parts: [{ text: prompt }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                    };
+                    
+                    const apiKey = "";
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429) {
+                         console.log(`Rate limit exceeded. Retrying in ${delay / 1000} seconds...`);
+                         await new Promise(res => setTimeout(res, delay));
+                         delay *= 2;
+                         retryCount++;
+                         continue;
+                    }
+
+                    const result = await response.json();
+                    const recommendation = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (recommendation) {
+                        return recommendation.replace(/\"/g, ''); // Remove any surrounding quotes
+                    } else {
+                        return 'ไม่สามารถแนะนำได้';
+                    }
+
+                } catch (error) {
+                    console.error('Error fetching recommendation:', error);
+                    return 'ไม่สามารถแนะนำได้';
+                }
+            }
+            return 'ไม่สามารถแนะนำได้';
+        }
+
+        // Event listener for the "Load Data" button
+        document.getElementById('loadDataButton').addEventListener('click', loadCSVFile);
+    </script>
+
+</body>
+</html>

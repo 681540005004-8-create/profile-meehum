@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ภาพรวมพฤติกรรมการใช้จ่ายของลูกค้า</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 450px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-[#073B4C]">ภาพรวมพฤติกรรมการใช้จ่ายของลูกค้า</h1>
+            <p class="text-lg text-[#118AB2] mt-2">การกระจายตัวของลูกค้าตามช่วงยอดใช้จ่ายเฉลี่ยต่อเดือน</p>
+        </header>
+
+        <main class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="md:col-span-2 bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-2xl font-bold text-[#073B4C] mb-4">จำนวนลูกค้าในแต่ละช่วงการใช้จ่าย</h2>
+                <p class="text-gray-600 mb-6">กราฟนี้แสดงจำนวนลูกค้าที่อยู่ในช่วงยอดใช้จ่ายแต่ละระดับ และมีเส้นกราฟเพื่อแสดงแนวโน้มของจำนวนลูกค้าในแต่ละช่วง</p>
+                <div class="chart-container">
+                    <canvas id="spendingChart"></canvas>
+                </div>
+            </div>
+        </main>
+
+        <footer class="text-center mt-10 pt-6 border-t border-gray-200">
+            <p class="text-gray-500">สร้างสรรค์ข้อมูลเชิงลึกเพื่อการตัดสินใจทางธุรกิจที่มีประสิทธิภาพยิ่งขึ้น</p>
+        </footer>
+    </div>
+
+    <script>
+        const spendingChartCtx = document.getElementById('spendingChart').getContext('2d');
+        const labels = ['800 - 2,079', '2,080 - 3,359', '3,360 - 4,639', '4,640 - 5,919', '5,920 - 7,200'];
+        const data = [6, 7, 2, 3, 2];
+
+        new Chart(spendingChartCtx, {
+            data: {
+                labels: labels,
+                datasets: [{
+                    type: 'bar',
+                    label: 'จำนวนลูกค้า (คน)',
+                    data: data,
+                    backgroundColor: '#FF6B6B',
+                    borderColor: '#fff',
+                    borderWidth: 2,
+                    borderRadius: 5,
+                    order: 1
+                }, {
+                    type: 'line',
+                    label: 'แนวโน้มจำนวนลูกค้า',
+                    data: data,
+                    borderColor: '#118AB2',
+                    borderWidth: 3,
+                    pointRadius: 6,
+                    pointBackgroundColor: '#118AB2',
+                    fill: false,
+                    tension: 0.4,
+                    order: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'จำนวนลูกค้า (คน)',
+                            font: { size: 14 }
+                        }
+                    },
+                    x: {
+                         title: {
+                            display: true,
+                            text: 'ช่วงยอดใช้จ่าย (บาท)',
+                            font: { size: 14 }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                const item = tooltipItems[0];
+                                let label = item.chart.data.labels[item.dataIndex];
+                                if (Array.isArray(label)) {
+                                  return label.join(' ');
+                                } else {
+                                  return label;
+                                }
+                            }
+                        }
+                    },
+                    datalabels: {
+                        anchor: 'end',
+                        align: 'top',
+                        color: '#444',
+                        font: {
+                            weight: 'bold'
+                        },
+                        formatter: function(value, context) {
+                            return value;
+                        }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+    </script>
+</body>
+</html>
+ 
